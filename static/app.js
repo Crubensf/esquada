@@ -29,22 +29,18 @@ const CAT_LABELS = {
 };
 
 // Paleta de cores escuras — usada no gráfico de evolução do histórico
+// Paleta de categoria = padrão de cores do site (espelha as vars CSS --score-1..5).
+// Usada nos pontos do gráfico do histórico e no gráfico de rosca do dashboard,
+// mantendo consistência com a home, a barra de resultado e os cards de nível.
 const CAT_COLOR = {
-  'muito ruim': '#4a5a72',
-  'ruim':       '#8c4e28',
-  'boa':        '#8a6a10',
-  'muito boa':  '#1e5e48',
-  'excelente':  '#142e1e',
+  'muito ruim': '#a8d6e1',
+  'ruim':       '#82c5d6',
+  'boa':        '#5aaec3',
+  'muito boa':  '#3994ab',
+  'excelente':  '#1c7184',
 };
 
-// Paleta de cores vivas — usada no gráfico de rosca do dashboard
-const CAT_COLORS = {
-  'muito ruim': '#d94f4f',
-  'ruim':       '#e8874a',
-  'boa':        '#f0c040',
-  'muito boa':  '#6abf6a',
-  'excelente':  '#2e8b57',
-};
+const CAT_COLORS = CAT_COLOR;
 
 // Descrição curta de cada nível — exibida ao passar o mouse sobre uma avaliação do histórico
 const CAT_DESC = {
@@ -337,7 +333,7 @@ function buildChart(hist){
     const x   = toX(i), y = toY(p.F1novo);
     const col = CAT_COLOR[p['escore.cat.novo']] || '#214f3d';
     out += `<circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="#fff" stroke-width="2"/>`;
-    out += `<text x="${x}" y="${y - 11}" text-anchor="middle" font-size="10" font-weight="700" fill="${col}">${Math.round(p.F1novo)}</text>`;
+    out += `<text x="${x}" y="${y - 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#19382c">${Math.round(p.F1novo)}</text>`;
   });
 
   // Eixo X: mostra todos os rótulos se forem poucos, senão só o primeiro e o último
@@ -453,7 +449,7 @@ document.getElementById('btn-view-history').addEventListener('click', openHistor
 document.getElementById('btn-start-from-history').addEventListener('click', startQuiz);
 document.getElementById('btn-clear-history').addEventListener('click', () => {
   if (!confirm('Apagar todo o histórico?')) return;
-  localStorage.removeItem(HISTORY_KEY);
+  localStorage.removeItem(getHistoryKey());
   renderHistory();
 });
 
@@ -1102,7 +1098,10 @@ uploadZone.addEventListener('drop', (e) => {
 function fmtN(v, dec=1){ return v !== null && v !== undefined ? (+v).toFixed(dec) : '—'; }
 
 function renderStats(stats){
-  dashStats.innerHTML = [
+  const partialNote = (stats.items_used != null && stats.items_used < 25)
+    ? `<div class="dstat-note" style="grid-column:1/-1;width:100%;background:#eaf3f6;border:1px solid #c7e0e8;color:#1c5566;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45;margin-bottom:2px">Base parcial: <strong>${stats.items_used} de 25 perguntas</strong> enviadas. Os escores são calculados com os itens disponíveis e tendem a ter <strong>erro padrão (SE) maior</strong>.</div>`
+    : '';
+  dashStats.innerHTML = partialNote + [
     {label:'Participantes', value: stats.valid ?? stats.n ?? '—', sub: `de ${stats.total ?? '—'} linhas`},
     {label:'Incompletos',   value: stats.incomplete ?? '—', sub: 'linhas com dados ausentes'},
   ].map(s => `<div class="dstat"><div class="dstat-label">${s.label}</div><div class="dstat-value">${s.value}</div><div class="dstat-sub">${s.sub}</div></div>`).join('');
@@ -1182,13 +1181,16 @@ function renderItemBars(itemMeans){
   const H    = padT + n * (barH + gap) + padB;
   const maxW = W - padL - padR;
 
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const rows = itemMeans.map((item, i) => {
     const bw = (item.pct / 100) * maxW;
     const y  = padT + i * (barH + gap);
-    return `<text x="${padL - 6}" y="${y + barH/2 + 4}" text-anchor="end" font-size="10" fill="#68756f">${item.label}</text>
+    const tip = item.text ? `${item.label} — ${item.text}` : item.label;
+    return `<g><title>${esc(tip)}</title>
+      <text x="${padL - 6}" y="${y + barH/2 + 4}" text-anchor="end" font-size="10" fill="#68756f">${item.label}</text>
       <rect x="${padL}" y="${y}" width="${maxW}" height="${barH}" fill="#e4dfd2" rx="3"/>
       <rect x="${padL}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" fill="#214f3d" rx="3"/>
-      <text x="${(padL + bw + 5).toFixed(1)}" y="${y + barH/2 + 4}" font-size="10" fill="#19382c">${item.pct.toFixed(1)}%</text>`;
+      <text x="${(padL + bw + 5).toFixed(1)}" y="${y + barH/2 + 4}" font-size="10" fill="#19382c">${item.pct.toFixed(1)}%</text></g>`;
   }).join('');
 
   dashItemsSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -1621,36 +1623,5 @@ function searchUniversities(query) {
 
   input.addEventListener('focus', () => {
     if (input.value.length >= 2) renderList(searchUniversities(input.value));
-  });
-})();
-
-
-// ─── Citação acadêmica: copiar para a área de transferência ──────────────────
-
-(function setupCopyCitation() {
-  const btn = document.getElementById('btn-copy-citation');
-  const txt = document.getElementById('citation-text');
-  if (!btn || !txt) return;
-
-  btn.addEventListener('click', async () => {
-    const label = btn.querySelector('span');
-    const original = label ? label.textContent : '';
-    try {
-      await navigator.clipboard.writeText(txt.textContent.trim());
-      if (label) label.textContent = 'Copiado!';
-      btn.classList.add('copied');
-    } catch (_) {
-      // Fallback para navegadores sem Clipboard API
-      const sel = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(txt);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      if (label) label.textContent = 'Selecione e copie';
-    }
-    setTimeout(() => {
-      if (label) label.textContent = original;
-      btn.classList.remove('copied');
-    }, 1800);
   });
 })();

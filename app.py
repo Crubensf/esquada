@@ -386,6 +386,7 @@ def analyze_csv():
             "total":      total,
             "valid":      valid_count,
             "incomplete": rows_any_missing,
+            "items_used": len(provided),   # nº de perguntas presentes (base parcial < 25)
         }
 
         # Distribuição por categoria
@@ -409,7 +410,8 @@ def analyze_csv():
             raw_mean   = float(np.mean(valid_vals)) if len(valid_vals) > 0 else 0.0
             pct        = (raw_mean / max_val * 100) if max_val > 0 else 0.0
             item_means_list.append({"label": f"Q{j+1}", "raw_mean": round(raw_mean, 3),
-                                    "pct": round(pct, 1), "max": max_val})
+                                    "pct": round(pct, 1), "max": max_val,
+                                    "text": ESQ_ITEMS[j]["text"]})
 
         # CSV pontuado em base64 para download no front-end (resultados por
         # participante continuam disponíveis aqui, sem a tabela pesada no navegador).
