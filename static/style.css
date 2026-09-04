@@ -50,6 +50,8 @@
   --f-display:    "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --f-body:       "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
   --f-mono:       "Geist Mono", ui-monospace, monospace;
+  /* Baloo 2 — usada APENAS no wordmark "ESQUADA" ao lado do ícone */
+  --f-wordmark:   "Baloo 2", "Geist", -apple-system, sans-serif;
 
   /* Radii */
   --r-sm:  10px;
@@ -129,6 +131,12 @@ body::before {
   transition: background .2s var(--ease);
 }
 .brand-button:hover { background: var(--brand-tint); }
+.brand-wordmark {
+  font-family: var(--f-wordmark);
+  font-weight: 700; font-size: 22px;
+  letter-spacing: .005em; line-height: 1;
+  color: var(--brand-darker);
+}
 .brand-logo {
   width: 30px; height: 30px;
   display: inline-flex; align-items: center; justify-content: center;

@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ESQUADA — Avaliação de Qualidade da Dieta</title>
+  <link rel="icon" type="image/png" href="/static/img/esquada-favicon-96.png">
+  <link rel="apple-touch-icon" href="/static/img/esquada-icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -15,11 +17,9 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <button id="btn-home" class="brand brand-button" type="button">
-        <span class="brand-logo" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 6 6 9 6 13a6 6 0 0 0 12 0c0-4-2-7-6-11z" fill="currentColor"/><path d="M12 8c-2 2-3 4-3 6a3 3 0 0 0 6 0c0-2-1-4-3-6z" fill="rgba(255,255,255,.3)"/></svg>
-        </span>
-        <span class="brand-text">ESQUADA<span class="brand-dot" aria-hidden="true">.</span></span>
+      <button id="btn-home" class="brand brand-button" type="button" aria-label="ESQUADA — ir para o início">
+        <img src="/static/img/esquada-mark.png" alt="" aria-hidden="true" class="brand-img" style="height:34px;width:auto;display:block">
+        <span class="brand-wordmark">ESQUADA</span>
       </button>
 
       <nav class="nav" aria-label="Navegação principal">
@@ -379,8 +379,8 @@
               <span class="legend-dot ld-excelente"></span>Excelente
             </span>
           </div>
-          <div class="hchart-wrap">
-            <svg id="history-chart-svg" class="history-chart-svg" viewBox="0 0 800 220" aria-label="Gráfico de evolução do escore"></svg>
+          <div class="hchart-wrap" style="position:relative;height:260px">
+            <canvas id="history-chart" aria-label="Gráfico de evolução do escore"></canvas>
           </div>
         </div>
         <div class="history-list-head">
@@ -535,30 +535,15 @@
           <div class="dash-charts-row">
             <div class="dash-chart-card">
               <div class="dash-chart-title">Distribuição por nível de qualidade da dieta segundo a ESQUADA</div>
-              <div class="dash-donut-layout">
-                <svg id="dash-donut-svg" class="dash-donut-svg" viewBox="0 0 200 200"></svg>
-                <div id="dash-donut-legend" class="dash-donut-legend"></div>
+              <div style="position:relative;height:260px;margin-top:8px">
+                <canvas id="dash-donut"></canvas>
               </div>
             </div>
             <div class="dash-chart-card dash-chart-grow">
-              <div class="dash-chart-title">Distribuição das pontuações (F1novo)</div>
-              <svg id="dash-hist-svg" class="dash-hist-svg" viewBox="0 0 600 220" preserveAspectRatio="xMidYMid meet"></svg>
-            </div>
-          </div>
-
-          <div class="dash-chart-card">
-            <div class="dash-chart-title">Desempenho médio por pergunta <span class="dash-chart-sub">— % do máximo possível em cada item</span></div>
-            <p class="dash-chart-note" style="margin:2px 2px 12px;font-size:13px;line-height:1.5;color:#68756f">
-              Cada barra corresponde a uma das 25 perguntas (Q1 = <code>esq_q1</code> … Q25 = <code>esq_q25</code>) e mostra
-              o quanto a amostra, em média, se aproximou da <strong>melhor resposta possível</strong> naquele item:
-              <strong>0%</strong> se todos marcaram a pior opção e <strong>100%</strong> se todos marcaram a melhor.
-              Barras mais cheias indicam <strong>melhor</strong> qualidade da dieta naquele item; barras curtas apontam
-              perguntas em que a amostra teve pior desempenho. Respostas em branco são ignoradas no cálculo.
-              Passe o mouse sobre cada barra para ver o texto da pergunta. Com <strong>amostras pequenas</strong>
-              (poucos participantes) as barras podem não ser representativas.
-            </p>
-            <div class="dash-items-scroll">
-              <svg id="dash-items-svg" class="dash-items-svg"></svg>
+              <div class="dash-chart-title">Distribuição das pontuações (F1novo) <span class="dash-chart-sub">— role o mouse sobre o gráfico para zoom</span></div>
+              <div style="position:relative;height:260px;margin-top:8px">
+                <canvas id="dash-hist"></canvas>
+              </div>
             </div>
           </div>
 
@@ -920,7 +905,10 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-left">
-        <span class="footer-brand">ESQUADA<span class="footer-brand-dot" aria-hidden="true"></span></span>
+        <span style="display:inline-flex;align-items:center;gap:8px">
+          <img src="/static/img/esquada-mark.png" alt="" aria-hidden="true" class="footer-brand-img" style="height:26px;width:auto;display:block">
+          <span class="brand-wordmark" style="font-size:18px">ESQUADA</span>
+        </span>
         <small>© 2026 — Avaliação de qualidade da dieta</small>
       </div>
       <nav class="footer-links" aria-label="Links do rodapé">
@@ -940,8 +928,8 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <div class="auth-brand">
-        <span class="auth-brand-name">ESQUADA</span>
-        <span class="auth-brand-dot"></span>
+        <img src="/static/img/esquada-mark.png" alt="" aria-hidden="true" style="height:40px;width:auto;display:block">
+        <span class="brand-wordmark" style="font-size:26px">ESQUADA</span>
       </div>
       <div class="auth-tabs" role="tablist">
         <button class="auth-tab active" data-tab="login" role="tab" type="button">Entrar</button>
@@ -1037,6 +1025,10 @@
     </div>
   </dialog>
 
+  <!-- Chart.js + plugin de zoom (via CDN) — usados nos gráficos do histórico e do dashboard -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
   <script src="/static/app.js"></script>
   <script>
     const revealEls = document.querySelectorAll('.reveal');

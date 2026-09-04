@@ -401,18 +401,6 @@ def analyze_csv():
             for k in range(len(bins) - 1)
         ]
 
-        # Média de cada item como % do valor máximo possível
-        item_means_list = []
-        for j, col in enumerate(ESQ_COLS):
-            vals       = items_arr[:, j]
-            valid_vals = vals[~np.isnan(vals)]
-            max_val    = _item_category_count(par[j]) - 1
-            raw_mean   = float(np.mean(valid_vals)) if len(valid_vals) > 0 else 0.0
-            pct        = (raw_mean / max_val * 100) if max_val > 0 else 0.0
-            item_means_list.append({"label": f"Q{j+1}", "raw_mean": round(raw_mean, 3),
-                                    "pct": round(pct, 1), "max": max_val,
-                                    "text": ESQ_ITEMS[j]["text"]})
-
         # CSV pontuado em base64 para download no front-end (resultados por
         # participante continuam disponíveis aqui, sem a tabela pesada no navegador).
         buf     = io.StringIO()
@@ -424,7 +412,6 @@ def analyze_csv():
             "stats":         stats,
             "category_dist": cat_dist,
             "histogram":     hist_data,
-            "item_means":    item_means_list,
             "errors":        errors,
             "csv_b64":       csv_b64,
         })
