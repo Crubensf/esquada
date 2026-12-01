@@ -29,22 +29,44 @@ const CAT_LABELS = {
 };
 
 // Paleta de cores escuras — usada no gráfico de evolução do histórico
+// Paleta de categoria = padrão de cores do site (espelha as vars CSS --score-1..5).
+// Usada nos pontos do gráfico do histórico e no gráfico de rosca do dashboard,
+// mantendo consistência com a home, a barra de resultado e os cards de nível.
 const CAT_COLOR = {
-  'muito ruim': '#4a5a72',
-  'ruim':       '#8c4e28',
-  'boa':        '#8a6a10',
-  'muito boa':  '#1e5e48',
-  'excelente':  '#142e1e',
+  'muito ruim': '#a8d6e1',
+  'ruim':       '#82c5d6',
+  'boa':        '#5aaec3',
+  'muito boa':  '#3994ab',
+  'excelente':  '#1c7184',
 };
 
-// Paleta de cores vivas — usada no gráfico de rosca do dashboard
-const CAT_COLORS = {
-  'muito ruim': '#d94f4f',
-  'ruim':       '#e8874a',
-  'boa':        '#f0c040',
-  'muito boa':  '#6abf6a',
-  'excelente':  '#2e8b57',
-};
+const CAT_COLORS = CAT_COLOR;
+
+// ─── Gráficos (Chart.js) ────────────────────────────────────────────────────
+const CAT_ORDER = ['muito ruim', 'ruim', 'boa', 'muito boa', 'excelente'];
+const CAT_HEX   = ['#a8d6e1', '#82c5d6', '#5aaec3', '#3994ab', '#1c7184'];
+
+// Mapeia um escore F1novo para a categoria (mesmos cortes do backend)
+function catForScore(v){
+  if (v <= 150) return 'muito ruim';
+  if (v <= 200) return 'ruim';
+  if (v <= 275) return 'boa';
+  if (v <= 375) return 'muito boa';
+  return 'excelente';
+}
+
+// Instâncias Chart.js — destruídas antes de recriar para não empilhar
+const _charts = {};
+function _destroyChart(key){ if (_charts[key]) { _charts[key].destroy(); delete _charts[key]; } }
+
+if (window.Chart){
+  Chart.defaults.font.family = "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  Chart.defaults.color = '#68756f';
+  Chart.defaults.animation = { duration: 700, easing: 'easeOutQuart' };
+  // Registra o plugin de zoom (nome do global varia conforme o build UMD)
+  const ZoomPlugin = window.ChartZoom || window['chartjs-plugin-zoom'] || window.chartjsPluginZoom;
+  if (ZoomPlugin){ try { Chart.register(ZoomPlugin); } catch(_){} }
+}
 
 // Descrição curta de cada nível — exibida ao passar o mouse sobre uma avaliação do histórico
 const CAT_DESC = {
@@ -167,10 +189,6 @@ const uploadPanel        = document.getElementById('upload-panel');
 const btnNewAnalysis     = document.getElementById('btn-new-analysis');
 const btnDownloadResults = document.getElementById('btn-download-results');
 const dashStats          = document.getElementById('dash-stats');
-const dashDonutSvg       = document.getElementById('dash-donut-svg');
-const dashDonutLegend    = document.getElementById('dash-donut-legend');
-const dashHistSvg        = document.getElementById('dash-hist-svg');
-const dashItemsSvg       = document.getElementById('dash-items-svg');
 const dashErrorsPanel    = document.getElementById('dash-errors');
 const dashErrorsTbody    = document.getElementById('dash-errors-tbody');
 const dashErrorsCount    = document.getElementById('dash-errors-count');
@@ -314,64 +332,68 @@ function fmtDate(iso){
 
 function catLabel(cat){ return cat ? cat[0].toUpperCase() + cat.slice(1) : '—'; }
 
-/** Desenha o gráfico SVG de evolução do histórico. */
+/** Gráfico de evolução do histórico (Chart.js — linha com tooltip, animação e zoom). */
 function buildChart(hist){
-  const svg = document.getElementById('history-chart-svg');
-  if (!svg) return;
+  const el = document.getElementById('history-chart');
+  if (!el || !window.Chart) return;
 
-  // Mede a largura real do container para que o viewBox bata 1:1 sem distorção
-  const wrap    = svg.parentElement;
-  const measured = wrap ? wrap.clientWidth : 0;
-  const W = Math.max(360, Math.round(measured || 800));
-  const H = 220, pad = { top:24, right:24, bottom:32, left:48 };
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pts    = [...hist].reverse(); // ordem cronológica
+  const labels = pts.map(p => new Date(p.date).toLocaleDateString('pt-BR', { day:'2-digit', month:'short' }));
+  const data   = pts.map(p => p.F1novo);
+  const pointColors = pts.map(p => CAT_COLOR[p['escore.cat.novo']] || '#3994ab');
 
-  const innerW = W - pad.left - pad.right;
-  const innerH = H - pad.top - pad.bottom;
-  const yMin = 150, yMax = 420;
-  const pts = [...hist].reverse(); // ordem cronológica
-  const n   = pts.length;
-
-  const toX = i => pad.left + (n < 2 ? innerW / 2 : (i / (n-1)) * innerW);
-  const toY = v => pad.top + innerH - ((Math.min(Math.max(v, yMin), yMax) - yMin) / (yMax - yMin)) * innerH;
-
-  let out = '';
-
-  // Linhas de grade horizontais
-  [200, 275, 375].forEach(v => {
-    const y = toY(v);
-    out += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="rgba(104,117,111,.18)" stroke-width="1" stroke-dasharray="4 4"/>`;
-    out += `<text x="${pad.left - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="rgba(104,117,111,.7)">${v}</text>`;
+  _destroyChart('history');
+  _charts['history'] = new Chart(el, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'F1novo',
+        data,
+        borderColor: '#3994ab',
+        borderWidth: 2.5,
+        tension: 0.3,
+        fill: true,
+        backgroundColor: (ctx) => {
+          const area = ctx.chart.chartArea;
+          if (!area) return 'rgba(57,148,171,.12)';
+          const g = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+          g.addColorStop(0, 'rgba(57,148,171,.22)');
+          g.addColorStop(1, 'rgba(57,148,171,0)');
+          return g;
+        },
+        pointBackgroundColor: pointColors,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const cat = CAT_LABELS[pts[c.dataIndex]['escore.cat.novo']] || '';
+              return `Escore: ${Math.round(c.parsed.y)}${cat ? ' — ' + cat : ''}`;
+            },
+          },
+        },
+        zoom: {
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+          pan:  { enabled: true, mode: 'x' },
+        },
+      },
+      scales: {
+        y: { suggestedMin: 150, suggestedMax: 420, grid: { color: 'rgba(104,117,111,.12)' } },
+        x: { grid: { display: false } },
+      },
+    },
   });
-
-  // Área preenchida abaixo da linha
-  if (n > 1){
-    const areaPoints = pts.map((p, i) => `${toX(i)},${toY(p.F1novo)}`).join(' ');
-    const lastX = toX(n-1), firstX = toX(0), baseY = pad.top + innerH;
-    out += `<defs><linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#214f3d" stop-opacity=".15"/><stop offset="100%" stop-color="#214f3d" stop-opacity="0"/></linearGradient></defs>`;
-    out += `<polygon points="${firstX},${baseY} ${areaPoints} ${lastX},${baseY}" fill="url(#area-grad)"/>`;
-
-    const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(i)},${toY(p.F1novo)}`).join(' ');
-    out += `<path d="${lineD}" fill="none" stroke="#2f6d52" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  }
-
-  // Pontos coloridos por categoria
-  pts.forEach((p, i) => {
-    const x   = toX(i), y = toY(p.F1novo);
-    const col = CAT_COLOR[p['escore.cat.novo']] || '#214f3d';
-    out += `<circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="#fff" stroke-width="2"/>`;
-    out += `<text x="${x}" y="${y - 11}" text-anchor="middle" font-size="10" font-weight="700" fill="${col}">${Math.round(p.F1novo)}</text>`;
-  });
-
-  // Eixo X: mostra todos os rótulos se forem poucos, senão só o primeiro e o último
-  const showIdx = n <= 5 ? pts.map((_, i) => i) : [0, n-1];
-  showIdx.forEach(i => {
-    const d     = new Date(pts[i].date);
-    const label = d.toLocaleDateString('pt-BR', { day:'2-digit', month:'short' });
-    out += `<text x="${toX(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="rgba(104,117,111,.7)">${label}</text>`;
-  });
-
-  svg.innerHTML = out;
 }
 
 function renderHistory(){
@@ -440,16 +462,6 @@ function openHistory(){
   renderHistory();
 }
 
-// Redesenha o gráfico ao redimensionar a janela, evitando distorção do SVG
-let _chartResizeTimer = null;
-window.addEventListener('resize', () => {
-  if (viewHistory.classList.contains('hidden')) return;
-  clearTimeout(_chartResizeTimer);
-  _chartResizeTimer = setTimeout(() => {
-    const hist = loadHistory();
-    if (hist.length) buildChart(hist);
-  }, 150);
-});
 
 
 // ─── Saiba mais ───────────────────────────────────────────────────────────────
@@ -476,7 +488,7 @@ document.getElementById('btn-view-history').addEventListener('click', openHistor
 document.getElementById('btn-start-from-history').addEventListener('click', startQuiz);
 document.getElementById('btn-clear-history').addEventListener('click', () => {
   if (!confirm('Apagar todo o histórico?')) return;
-  localStorage.removeItem(HISTORY_KEY);
+  localStorage.removeItem(getHistoryKey());
   renderHistory();
 });
 
@@ -1413,99 +1425,114 @@ uploadZone.addEventListener('drop', (e) => {
 function fmtN(v, dec=1){ return v !== null && v !== undefined ? (+v).toFixed(dec) : '—'; }
 
 function renderStats(stats){
-  dashStats.innerHTML = [
+  const partialNote = (stats.items_used != null && stats.items_used < 25)
+    ? `<div class="dstat-note" style="grid-column:1/-1;width:100%;background:#eaf3f6;border:1px solid #c7e0e8;color:#1c5566;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45;margin-bottom:2px">Base parcial: <strong>${stats.items_used} de 25 perguntas</strong> enviadas. Os escores são calculados com os itens disponíveis e tendem a ter <strong>erro padrão (SE) maior</strong>.</div>`
+    : '';
+  dashStats.innerHTML = partialNote + [
     {label:'Participantes', value: stats.valid ?? stats.n ?? '—', sub: `de ${stats.total ?? '—'} linhas`},
     {label:'Incompletos',   value: stats.incomplete ?? '—', sub: 'linhas com dados ausentes'},
   ].map(s => `<div class="dstat"><div class="dstat-label">${s.label}</div><div class="dstat-value">${s.value}</div><div class="dstat-sub">${s.sub}</div></div>`).join('');
 }
 
 function renderDonut(catDist){
-  const cats  = Object.keys(catDist);
-  const vals  = cats.map(k => catDist[k]);
-  const total = vals.reduce((a,b) => a+b, 0) || 1;
-  const cx = 100, cy = 100, r = 72, stroke = 34;
-  const circ = 2 * Math.PI * r;
-  let offset = 0;
+  const el = document.getElementById('dash-donut');
+  if (!el || !window.Chart) return;
 
-  const slices = cats.map((cat, i) => {
-    const pct    = vals[i] / total;
-    const dash   = pct * circ;
-    const gap    = circ - dash;
-    const rotate = offset * 360 - 90;
-    offset += pct;
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
-      stroke="${CAT_COLORS[cat] || '#aaa'}" stroke-width="${stroke}"
-      stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
-      transform="rotate(${rotate.toFixed(2)} ${cx} ${cy})"
-      opacity="${vals[i] ? 1 : 0}"/>`;
+  const labels = CAT_ORDER.map(c => CAT_LABELS[c]);
+  const data   = CAT_ORDER.map(c => catDist[c] || 0);
+  const total  = data.reduce((a,b) => a+b, 0);
+
+  _destroyChart('donut');
+  _charts['donut'] = new Chart(el, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: CAT_HEX, borderColor: '#fff', borderWidth: 2, hoverOffset: 8 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            usePointStyle: true, boxWidth: 8, padding: 12,
+            // Mostra a contagem de cada nível na própria legenda
+            generateLabels: (chart) => {
+              const ds = chart.data.datasets[0];
+              return chart.data.labels.map((label, i) => ({
+                text: `${label} — ${ds.data[i]}`,
+                fillStyle: ds.backgroundColor[i],
+                strokeStyle: ds.backgroundColor[i],
+                pointStyle: 'circle',
+                index: i,
+              }));
+            },
+          },
+        },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const pct = total ? (c.parsed / total * 100) : 0;
+              return ` ${c.label}: ${c.parsed} (${pct.toFixed(1)}%)`;
+            },
+          },
+        },
+      },
+    },
+    plugins: [{
+      id: 'donutCenter',
+      afterDraw(chart){
+        const arc = chart.getDatasetMeta(0).data[0];
+        if (!arc) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#19382c'; ctx.font = "700 22px Geist, sans-serif";
+        ctx.fillText(String(total), arc.x, arc.y - 6);
+        ctx.fillStyle = '#68756f'; ctx.font = "400 11px Geist, sans-serif";
+        ctx.fillText('total', arc.x, arc.y + 12);
+        ctx.restore();
+      },
+    }],
   });
-
-  dashDonutSvg.innerHTML = slices.join('') +
-    `<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="22" font-weight="700" fill="#19382c">${total}</text>` +
-    `<text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11" fill="#68756f">total</text>`;
-
-  dashDonutLegend.innerHTML = cats.map((cat, i) =>
-    `<div class="dleg-item">
-       <div class="dleg-dot" style="background:${CAT_COLORS[cat] || '#aaa'}"></div>
-       <span class="dleg-label">${CAT_LABELS[cat] || cat}</span>
-       <span class="dleg-val">${vals[i]}</span>
-     </div>`
-  ).join('');
 }
 
 function renderHistogram(histData){
-  const counts = histData.map(b => b.count);
-  const bins   = histData.map(b => b.lo);
-  bins.push(histData[histData.length - 1].hi);
+  const el = document.getElementById('dash-hist');
+  if (!el || !window.Chart) return;
 
-  const W = 600, H = 220, padL = 38, padR = 14, padT = 14, padB = 38;
-  const maxCount = Math.max(...counts, 1);
-  const bW       = (W - padL - padR) / counts.length;
-  const scaleY   = v => padT + (H - padT - padB) * (1 - v / maxCount);
+  const labels = histData.map(b => `${b.lo}–${b.hi}`);
+  const data   = histData.map(b => b.count);
+  const colors = histData.map(b => CAT_COLOR[catForScore((b.lo + b.hi) / 2)]);
 
-  const bars = counts.map((c, i) => {
-    const x = padL + i * bW + 1;
-    const y = scaleY(c);
-    const h = H - padB - y;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bW-2).toFixed(1)}" height="${Math.max(h,0).toFixed(1)}" fill="#214f3d" opacity=".78" rx="2"/>
-      ${c ? `<text x="${(x + bW/2 - 0.5).toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" font-size="9" fill="#19382c">${c}</text>` : ''}`;
+  _destroyChart('hist');
+  _charts['hist'] = new Chart(el, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 4, maxBarThickness: 54 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => `Faixa ${items[0].label}`,
+            label: (c) => {
+              const b = histData[c.dataIndex];
+              return ` ${c.parsed.y} participante(s) — ${CAT_LABELS[catForScore((b.lo + b.hi) / 2)]}`;
+            },
+          },
+        },
+        zoom: {
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+          pan:  { enabled: true, mode: 'x' },
+        },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(104,117,111,.12)' }, title: { display: true, text: 'Participantes' } },
+        x: { grid: { display: false }, title: { display: true, text: 'Pontuação (F1novo)' } },
+      },
+    },
   });
-
-  // Rótulos nas bordas dos bins (não no centro das barras)
-  const xLabels = bins.map((b, i) =>
-    i % 2 === 0 ? `<text x="${(padL + i * bW).toFixed(1)}" y="${H - padB + 14}" text-anchor="middle" font-size="9" fill="#68756f">${b}</text>` : ''
-  ).join('');
-
-  const yLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
-    const y = scaleY(f * maxCount);
-    const v = Math.round(f * maxCount);
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e4dfd2" stroke-width="1"/>
-      <text x="${padL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#68756f">${v}</text>`;
-  }).join('');
-
-  dashHistSvg.innerHTML = `${yLines}${bars.join('')}${xLabels}`;
-}
-
-function renderItemBars(itemMeans){
-  const n    = itemMeans.length;
-  const barH = 18, gap = 6, padL = 52, padR = 60, padT = 10, padB = 10;
-  const W    = 780;
-  const H    = padT + n * (barH + gap) + padB;
-  const maxW = W - padL - padR;
-
-  const rows = itemMeans.map((item, i) => {
-    const bw = (item.pct / 100) * maxW;
-    const y  = padT + i * (barH + gap);
-    return `<text x="${padL - 6}" y="${y + barH/2 + 4}" text-anchor="end" font-size="10" fill="#68756f">${item.label}</text>
-      <rect x="${padL}" y="${y}" width="${maxW}" height="${barH}" fill="#e4dfd2" rx="3"/>
-      <rect x="${padL}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" fill="#214f3d" rx="3"/>
-      <text x="${(padL + bw + 5).toFixed(1)}" y="${y + barH/2 + 4}" font-size="10" fill="#19382c">${item.pct.toFixed(1)}%</text>`;
-  }).join('');
-
-  dashItemsSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  dashItemsSvg.setAttribute('width', W);
-  dashItemsSvg.setAttribute('height', H);
-  dashItemsSvg.innerHTML = rows;
 }
 
 function renderErrors(errors){
@@ -1522,7 +1549,6 @@ function renderDashboard(data, filename){
   renderStats(data.stats);
   renderDonut(data.category_dist);
   renderHistogram(data.histogram);
-  renderItemBars(data.item_means);
   renderErrors(data.errors);
   _lastCsvB64 = data.csv_b64 || null;
   dashFilename.textContent = filename || '';
@@ -1932,36 +1958,5 @@ function searchUniversities(query) {
 
   input.addEventListener('focus', () => {
     if (input.value.length >= 2) renderList(searchUniversities(input.value));
-  });
-})();
-
-
-// ─── Citação acadêmica: copiar para a área de transferência ──────────────────
-
-(function setupCopyCitation() {
-  const btn = document.getElementById('btn-copy-citation');
-  const txt = document.getElementById('citation-text');
-  if (!btn || !txt) return;
-
-  btn.addEventListener('click', async () => {
-    const label = btn.querySelector('span');
-    const original = label ? label.textContent : '';
-    try {
-      await navigator.clipboard.writeText(txt.textContent.trim());
-      if (label) label.textContent = 'Copiado!';
-      btn.classList.add('copied');
-    } catch (_) {
-      // Fallback para navegadores sem Clipboard API
-      const sel = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(txt);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      if (label) label.textContent = 'Selecione e copie';
-    }
-    setTimeout(() => {
-      if (label) label.textContent = original;
-      btn.classList.remove('copied');
-    }, 1800);
   });
 })();
