@@ -115,13 +115,36 @@ const qText          = document.getElementById('q-text');
 const qOptions       = document.getElementById('q-options');
 
 // Resultado individual
-const gradeEl       = document.getElementById('result-grade');
-const textEl        = document.getElementById('result-text');
-const valF1         = document.getElementById('val-f1');
-const valSE         = document.getElementById('val-se');
-const valF1novo     = document.getElementById('val-f1novo');
-const liquidFill    = document.getElementById('liquid-fill');
-const resultPercent = document.getElementById('result-percent');
+const gradeEl          = document.getElementById('result-grade');
+const resultToneTag    = document.getElementById('result-tone-tag');
+const resultHeadline   = document.getElementById('result-headline');
+const textEl           = document.getElementById('result-text');
+const resultHighlights = document.getElementById('result-highlights');
+const rfFocusTitle     = document.getElementById('rf-focus-title');
+const rfFocusText      = document.getElementById('rf-focus-text');
+const rfToggle         = document.getElementById('rf-toggle');
+const rfToggleLabel    = document.getElementById('rf-toggle-label');
+const rfDetails        = document.getElementById('rf-details');
+const rfGuidanceTitle  = document.getElementById('rf-guidance-title');
+const rfGuidanceSub    = document.getElementById('rf-guidance-sub');
+const rfStepsEl        = document.getElementById('rf-steps');
+const rfSwapsTitle     = document.getElementById('rf-swaps-title');
+const rfSwapsList      = document.getElementById('rf-swaps-list');
+const rfQaList         = document.getElementById('rf-qa-list');
+const valF1            = document.getElementById('val-f1');
+const valSE            = document.getElementById('val-se');
+const valF1novo        = document.getElementById('val-f1novo');
+const liquidFill       = document.getElementById('liquid-fill');
+const resultPercent    = document.getElementById('result-percent');
+
+rfToggle.addEventListener('click', () => {
+  const expanded = rfToggle.getAttribute('aria-expanded') === 'true';
+  rfToggle.setAttribute('aria-expanded', String(!expanded));
+  rfToggleLabel.textContent = expanded
+    ? 'Ver mais orientações e dicas práticas'
+    : 'Ocultar orientações e dicas';
+  rfDetails.hidden = expanded;
+});
 
 // Card de score na home
 const btnHomeScore   = document.getElementById('btn-home-score');
@@ -1000,6 +1023,298 @@ function countUp(el, from, to, duration, formatter) {
 
 const CAT_CLASSES = ['cat-muito-ruim','cat-ruim','cat-boa','cat-muito-boa','cat-excelente'];
 
+// Ícones SVG leves para os 3 cards de orientação
+const STEP_ICONS = [
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V12m0 0C12 6 6 3 6 3s0 6 6 9zm0 0c0-6 6-9 6-9s0 6-6 9z"/></svg>',
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+];
+
+// Conteúdo devolutivo estruturado por nível (escala 250/50)
+const RESULT_FEEDBACK = {
+  'muito ruim': {
+    gradeTitle: 'MUITO RUIM',
+    toneTag: 'Mudanças são necessárias!',
+    headline: 'MUITO RUIM – Mudanças são necessárias!',
+    interpretation: 'Você possui hábitos que merecem ser repensados para alcançar uma alimentação saudável. Hoje, você consome com frequência alimentos ultraprocessados, substitui o almoço e o jantar por lanches e não consome frutas, legumes e verduras com frequência.',
+    highlights: [],
+    guidanceTitle: 'Orientações nutricionais',
+    guidanceSub: 'Você consegue melhorar! Não precisa ser radical: mude aos poucos, respeitando o seu ritmo.',
+    steps: [
+      {
+        title: 'Reduza a substituição das refeições principais',
+        text: 'Uma ótima forma de começar é reduzir a frequência com que você substitui as refeições principais por lanches (pizza, salgados, hambúrguer tipo fast food e pratos congelados industrializados) para apenas duas vezes por mês.',
+      },
+      {
+        title: 'Reduza os ultraprocessados',
+        text: 'Além disso, procure reduzir a frequência com que você consome alimentos ultraprocessados, evitando consumi-los toda semana.',
+      },
+      {
+        title: 'Inclua frutas, legumes e verduras',
+        text: 'Por fim, busque provar e incluir na sua alimentação mais frutas, legumes e verduras.',
+      },
+    ],
+    swapsTitle: 'Sugestões práticas',
+    swaps: [],
+    qa: [
+      {
+        q: 'Estou fora de casa, e agora?',
+        a: 'Quando realizar as refeições principais fora de casa, uma alternativa é ir a estabelecimentos que sirvam comida a quilo, pois costumam oferecer maior variedade de alimentos preparados na hora.',
+      },
+      {
+        q: 'Mas o que eu vou comer?',
+        a: 'Prefira comidas feitas na hora com alimentos in natura ou minimamente processados como arroz, feijão, legumes, verduras, ovos ou carnes como boi, porco, frango ou peixe. Lanches como pipoca caseira em vez de salgadinhos de pacote, massas convencionais com molhos caseiros em vez de macarrão instantâneo e preparações caseiras de hambúrgueres e nuggets, no lugar dos comprados prontos.',
+      },
+      {
+        q: 'Não costumo comer frutas, legumes e verduras',
+        a: 'Adicione legumes e verduras em preparações que você já consome, como omeletes, em recheios de tortas e farofas. Tenha sempre frutas frescas ou secas higienizadas para pequenos lanches ou como sobremesa após as refeições principais. Para economizar, na compra de frutas, legumes e verduras, você pode priorizar os alimentos da safra, pois são opções mais baratas e frescas.',
+      },
+    ],
+  },
+  'ruim': {
+    gradeTitle: 'RUIM',
+    toneTag: 'Alguns pontos na sua alimentação ainda podem melhorar!',
+    headline: 'RUIM – Alguns pontos na sua alimentação ainda podem melhorar!',
+    interpretation: 'A sua alimentação necessita de ajustes. No momento, alimentos ultraprocessados fazem parte da sua rotina. Ocasionalmente você substitui refeições por lanches e não consome frutas, legumes e verduras regularmente.',
+    highlights: [],
+    guidanceTitle: 'Orientações',
+    guidanceSub: 'Você pode adotar novos hábitos de forma gradual, com pequenas mudanças no dia a dia!',
+    steps: [
+      {
+        title: 'Fortaleça o café da manhã e as refeições principais',
+        text: 'Ao realizar o café da manhã, além de consumir líquidos como leite e café, coma alimentos como pão, cuscuz, ovos, queijo e frutas. Evite substituir o almoço e jantar por lanches como pizza, salgados, hambúrguer tipo fast food e pratos congelados industrializados.',
+      },
+      {
+        title: 'Inclua frutas, legumes e verduras',
+        text: 'Consuma, pelo menos semanalmente, frutas, legumes e verduras.',
+      },
+      {
+        title: 'Experimente alimentos novos',
+        text: 'Por fim, busque experimentar alimentos novos como aveia, centeio, quinoa, castanhas, nozes e arroz/macarrão integral.',
+      },
+    ],
+    swapsTitle: 'Sugestões práticas',
+    swaps: [],
+    qa: [
+      {
+        q: 'Não consigo cozinhar todos os dias!',
+        a: 'Para facilitar, você pode dedicar algumas horas por semana para comprar, cozinhar e armazenar as preparações. Quando estiver fora de casa, uma alternativa é ir a estabelecimentos que sirvam comida a quilo, pois costumam oferecer maior variedade de alimentos preparados na hora.',
+      },
+      {
+        q: 'Mas o que eu vou comer?',
+        a: 'Prefira comidas feitas na hora com alimentos in natura ou minimamente processados como arroz, feijão, legumes e verduras, ovos ou carnes como boi, porco, frango ou peixe. Lanches como pipoca caseira em vez de salgadinhos de pacote, leite com cacau em vez de bebidas lácteas, massas convencionais com molhos caseiros ao invés de macarrão instantâneo e preparações caseiras de hambúrgueres e nuggets, no lugar dos comprados prontos.',
+      },
+      {
+        q: 'Não costumo comer frutas, legumes e verduras',
+        a: 'Adicione legumes e verduras em preparações que você já consome como omeletes, em recheios de tortas e farofas. Tenha sempre frutas frescas ou secas higienizadas para pequenos lanches ou como sobremesa após as refeições principais. Alimentos como a aveia podem ser adicionados em cima das frutas. Para economizar, na compra de frutas, legumes e verduras, você pode priorizar os alimentos da safra, pois são opções mais baratas e frescas.',
+      },
+    ],
+  },
+  'boa': {
+    toneTag: 'Bom caminho',
+    headline: 'Você está no caminho certo — vale consolidar',
+    interpretation: 'Você já toma café da manhã e consome frutas, legumes e verduras de 1 a 4 dias na semana, mas bebidas açucaradas e ultraprocessados ainda aparecem às vezes.',
+    highlights: [
+      'Café da manhã na rotina',
+      'Frutas e verduras 1–4 dias/sem',
+      'Ultraprocessados ocasionais',
+    ],
+    guidanceTitle: 'Como avançar para o próximo nível',
+    guidanceSub: 'Você já construiu uma boa base. Ajustes simples tornam sua dieta ainda mais equilibrada.',
+    steps: [
+      {
+        title: 'Chegue a 5+ dias de frutas e verduras',
+        text: 'Amplie a presença de legumes, verduras e frutas para quase todos os dias da semana.',
+      },
+      {
+        title: 'Reduza bebidas açucaradas',
+        text: 'Prefira água quando tiver sede e deixe refrigerantes e sucos prontos para ocasiões raras.',
+      },
+      {
+        title: 'Aposte em grãos e castanhas',
+        text: 'Inclua aveia, quinoa, arroz ou macarrão integral e castanhas algumas vezes na semana.',
+      },
+    ],
+    swapsTitle: 'Trocas simples para evoluir',
+    swaps: [
+      { from: 'Refrigerantes e sucos prontos', to: 'Água pura ou aromatizada' },
+      { from: 'Bolachas e bolos prontos', to: 'Frutas frescas ou castanhas' },
+      { from: 'Molhos industrializados', to: 'Temperos naturais e molho caseiro' },
+    ],
+    qa: [
+      {
+        q: 'Como lembrar de comer vegetais todos os dias?',
+        a: 'Deixe frutas higienizadas à vista e legumes lavados ou pré-preparados na geladeira para montar saladas e acompanhamentos rapidamente.',
+      },
+      {
+        q: 'O que escolher nos lanches da tarde?',
+        a: 'Frutas, iogurte natural, castanhas ou pão com queijo e café são alternativas rápidas para evitar biscoitos recheados e salgadinhos.',
+      },
+    ],
+  },
+  'muito boa': {
+    toneTag: 'Ótima adesão',
+    headline: 'Ótima qualidade da dieta — falta pouco para o topo',
+    interpretation: 'Você não substitui refeições por lanches nem consome ultraprocessados, e mantém frutas, legumes e verduras em 5 ou mais dias da semana.',
+    highlights: [
+      'Sem troca por lanches',
+      'Frutas e verduras 5+ dias/sem',
+      'Integrais 1–4 dias/sem',
+    ],
+    guidanceTitle: 'Para manter e refinar seus hábitos',
+    guidanceSub: 'Sua alimentação já tem ótima regularidade. Pequenos toques de variedade consolidam o padrão.',
+    steps: [
+      {
+        title: 'Mantenha a comida caseira',
+        text: 'Continue priorizando alimentos in natura ou minimamente processados e preparações feitas na hora.',
+      },
+      {
+        title: 'Aumente a frequência dos integrais',
+        text: 'Leve aveia, quinoa, centeio, castanhas e cereais integrais para 5 ou mais dias da semana.',
+      },
+      {
+        title: 'Aproveite os alimentos da safra',
+        text: 'Variar frutas, legumes e verduras conforme a época do ano traz mais sabor, nutrientes e economia.',
+      },
+    ],
+    swapsTitle: 'Ideias para variar ainda mais',
+    swaps: [
+      { from: 'Arroz ou massa refinados', to: 'Alternar com versões integrais' },
+      { from: 'Mesmas frutas na rotina', to: 'Frutas da safra e castanhas' },
+      { from: 'Lanche simples da tarde', to: 'Aveia com frutas ou iogurte natural' },
+    ],
+    qa: [
+      {
+        q: 'Como manter a constância nos dias corridos?',
+        a: 'Planejar as compras e deixar feijão, arroz ou legumes porcionados na semana evita recorrer a opções prontas quando falta tempo.',
+      },
+      {
+        q: 'Por que investir mais em integrais e castanhas?',
+        a: 'Eles ampliam a oferta de fibras, gorduras boas e micronutrientes — principal critério para alcançar o nível máximo na ESQUADA.',
+      },
+    ],
+  },
+  'excelente': {
+    toneTag: 'Padrão consolidado',
+    headline: 'Alimentação exemplar e alinhada ao Guia Alimentar',
+    interpretation: 'Você evita ultraprocessados e substituições por lanches, e consome frutas, legumes, verduras, castanhas e cereais integrais em 5 ou mais dias da semana.',
+    highlights: [
+      'Sem ultraprocessados',
+      'Frutas e verduras 5+ dias/sem',
+      'Integrais e castanhas 5+ dias/sem',
+    ],
+    guidanceTitle: 'Continue cultivando esse equilíbrio',
+    guidanceSub: 'Seu padrão alimentar está consolidado. Mantenha a variedade e o prazer à mesa.',
+    steps: [
+      {
+        title: 'Preserve a regularidade',
+        text: 'Seguir cozinhando em casa e priorizando alimentos in natura sustenta esse resultado a longo prazo.',
+      },
+      {
+        title: 'Varie cores e preparações',
+        text: 'Alterne frutas, verduras, legumes, leguminosas e grãos integrais aproveitando cada estação.',
+      },
+      {
+        title: 'Acompanhe seu histórico',
+        text: 'Refaça a avaliação sempre que sua rotina mudar para monitorar sua qualidade da dieta.',
+      },
+    ],
+    swapsTitle: 'Combinações que mantêm o prazer à mesa',
+    swaps: [
+      { from: 'Café da manhã', to: 'Cuscuz ou pão, ovos, frutas e café' },
+      { from: 'Almoço e jantar', to: 'Arroz, feijão, proteína e salada' },
+      { from: 'Pequenos lanches', to: 'Frutas da safra, castanhas ou nozes' },
+    ],
+    qa: [
+      {
+        q: 'Como sustentar esse hábito de forma leve?',
+        a: 'Dividir as tarefas de compras e preparo das refeições em casa ajuda a manter a rotina saudável sem sobrecarga.',
+      },
+      {
+        q: 'Quando vale refazer a avaliação?',
+        a: 'Sempre que houver mudanças na rotina de trabalho, estudos ou alimentação — seus resultados anteriores ficam salvos no histórico.',
+      },
+    ],
+  },
+};
+
+function renderResultFeedback(category){
+  const fb   = RESULT_FEEDBACK[category] || RESULT_FEEDBACK['boa'];
+  const slug = CAT_SLUG[category] || 'boa';
+
+  rfFocusTitle.textContent = fb.steps[0].title;
+  rfFocusText.textContent = fb.steps[0].text;
+  rfToggle.setAttribute('aria-expanded', 'false');
+  rfToggleLabel.textContent = 'Ver mais orientações e dicas práticas';
+  rfDetails.hidden = true;
+
+  if (gradeEl){
+    gradeEl.className = `result-grade cat-badge-${slug}`;
+    gradeEl.textContent = fb.gradeTitle || catLabel(category);
+  }
+  if (resultToneTag){
+    resultToneTag.textContent = fb.toneTag;
+    resultToneTag.classList.remove('hidden');
+  }
+  if (resultHeadline) resultHeadline.textContent = fb.headline;
+  if (textEl)         textEl.textContent         = fb.interpretation;
+
+  if (resultHighlights){
+    resultHighlights.innerHTML = fb.highlights
+      .map(h => `<span class="rh-chip">${h}</span>`)
+      .join('');
+  }
+
+  if (rfGuidanceTitle) rfGuidanceTitle.textContent = fb.guidanceTitle;
+  if (rfGuidanceSub)   rfGuidanceSub.textContent   = fb.guidanceSub;
+
+  if (rfStepsEl){
+    rfStepsEl.innerHTML = fb.steps.map((s, idx) => `
+      <article class="rf-step-card">
+        <div class="rf-step-top">
+          <span class="rf-step-icon">${STEP_ICONS[idx % STEP_ICONS.length]}</span>
+          <span class="rf-step-num">Passo ${idx + 1}</span>
+        </div>
+        <h4>${s.title}</h4>
+        <p>${s.text}</p>
+      </article>
+    `).join('');
+  }
+
+  if (rfSwapsTitle) rfSwapsTitle.textContent = fb.swapsTitle;
+  if (rfSwapsList){
+    rfSwapsList.innerHTML = fb.swaps.map(sw => `
+      <li class="rf-swap-item">
+        <span class="rf-swap-from">${sw.from}</span>
+        <span class="rf-swap-arrow" aria-hidden="true">→</span>
+        <span class="rf-swap-to">${sw.to}</span>
+      </li>
+    `).join('');
+  }
+
+  if (rfQaList){
+    rfQaList.innerHTML = fb.qa.map((item, idx) => `
+      <div class="rf-qa-item">
+        <button class="rf-qa-btn" type="button" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+          <span>${item.q}</span>
+          <svg class="rf-qa-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="rf-qa-panel" ${idx === 0 ? '' : 'hidden'}>
+          <p>${item.a}</p>
+        </div>
+      </div>
+    `).join('');
+
+    rfQaList.querySelectorAll('.rf-qa-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        btn.nextElementSibling.hidden = expanded;
+      });
+    });
+  }
+}
+
 function animateLiquidFill(percent, category){
   liquidFill.classList.remove('is-filling', ...CAT_CLASSES);
   liquidFill.style.transition = 'none';
@@ -1027,11 +1342,7 @@ function showResult(r, isNew = false){
   gradeEl.textContent   = r["escore.cat.novo"][0].toUpperCase() + r["escore.cat.novo"].slice(1);
 
   const cat = r["escore.cat.novo"];
-  if      (cat === 'muito ruim') textEl.textContent = 'Sua dieta está distante do recomendado. Tente incluir mais alimentos in natura.';
-  else if (cat === 'ruim')       textEl.textContent = 'Há espaço para melhorias. Aumente frutas, legumes e feijões.';
-  else if (cat === 'boa')        textEl.textContent = 'Bom caminho! Continue reduzindo ultraprocessados.';
-  else if (cat === 'muito boa')  textEl.textContent = 'Excelente adesão. Mantenha variedade e regularidade.';
-  else                           textEl.textContent = 'Excelente! Muito alinhada ao guia.';
+  renderResultFeedback(cat);
 
   show(viewResult);
 

@@ -297,47 +297,121 @@
           Alterar respostas
         </button>
       </div>
-      <div class="result-body">
-        <div class="result-left">
-          <span class="section-label">Seu resultado</span>
-          <strong id="result-percent" class="result-score">0,0 pontos</strong>
-          <div id="result-grade" class="result-grade">—</div>
-          <div class="liquid-wrap">
-            <div class="liquid-track">
-              <!-- zonas de fundo proporcionais (de 100 a 450, range = 350) -->
-              <div class="lt-zone z-muito-ruim" style="--w: 14.29%; --l: 0%;"  aria-hidden="true"></div>
-              <div class="lt-zone z-ruim"      style="--w: 14.29%; --l: 14.29%;" aria-hidden="true"></div>
-              <div class="lt-zone z-boa"       style="--w: 21.43%; --l: 28.57%;" aria-hidden="true"></div>
-              <div class="lt-zone z-muito-boa" style="--w: 28.57%; --l: 50%;"    aria-hidden="true"></div>
-              <div class="lt-zone z-excelente" style="--w: 21.43%; --l: 78.57%;" aria-hidden="true"></div>
-              <!-- ticks verticais nas fronteiras -->
-              <span class="lt-tick" style="--p: 14.29%;" aria-hidden="true"></span>
-              <span class="lt-tick" style="--p: 28.57%;" aria-hidden="true"></span>
-              <span class="lt-tick" style="--p: 50%;"    aria-hidden="true"></span>
-              <span class="lt-tick" style="--p: 78.57%;" aria-hidden="true"></span>
-              <!-- preenchimento -->
-              <div id="liquid-fill" class="liquid-fill"></div>
+
+      <div class="result-hero-card">
+        <div class="result-body">
+          <div class="result-left">
+            <span class="section-label">Seu resultado</span>
+            <strong id="result-percent" class="result-score">0,0 pontos</strong>
+            <div class="result-grade-row">
+              <div id="result-grade" class="result-grade">—</div>
+              <span id="result-tone-tag" class="result-tone-tag hidden"></span>
             </div>
-            <div class="liquid-legend">
-              <span style="--p: 0%;">100</span>
-              <span style="--p: 14.29%;">150</span>
-              <span style="--p: 28.57%;">200</span>
-              <span style="--p: 50%;">275</span>
-              <span style="--p: 78.57%;">375</span>
-              <span style="--p: 100%;">450+</span>
+            <div class="liquid-wrap">
+              <div class="liquid-track">
+                <!-- zonas de fundo proporcionais (de 100 a 450, range = 350) -->
+                <div class="lt-zone z-muito-ruim" style="--w: 14.29%; --l: 0%;"  aria-hidden="true"></div>
+                <div class="lt-zone z-ruim"      style="--w: 14.29%; --l: 14.29%;" aria-hidden="true"></div>
+                <div class="lt-zone z-boa"       style="--w: 21.43%; --l: 28.57%;" aria-hidden="true"></div>
+                <div class="lt-zone z-muito-boa" style="--w: 28.57%; --l: 50%;"    aria-hidden="true"></div>
+                <div class="lt-zone z-excelente" style="--w: 21.43%; --l: 78.57%;" aria-hidden="true"></div>
+                <!-- ticks verticais nas fronteiras -->
+                <span class="lt-tick" style="--p: 14.29%;" aria-hidden="true"></span>
+                <span class="lt-tick" style="--p: 28.57%;" aria-hidden="true"></span>
+                <span class="lt-tick" style="--p: 50%;"    aria-hidden="true"></span>
+                <span class="lt-tick" style="--p: 78.57%;" aria-hidden="true"></span>
+                <!-- preenchimento -->
+                <div id="liquid-fill" class="liquid-fill"></div>
+              </div>
+              <div class="liquid-legend">
+                <span style="--p: 0%;">100</span>
+                <span style="--p: 14.29%;">150</span>
+                <span style="--p: 28.57%;">200</span>
+                <span style="--p: 50%;">275</span>
+                <span style="--p: 78.57%;">375</span>
+                <span style="--p: 100%;">450+</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-right">
+            <h2 id="result-headline" class="result-headline" tabindex="-1">Seu resultado está pronto</h2>
+            <p id="result-text" class="result-text">Seu resultado aparecerá aqui.</p>
+            <div id="result-highlights" class="result-highlights" aria-label="Resumo dos hábitos observados"></div>
+
+            <div class="result-pills">
+              <div class="rpill"><span class="rpill-label">F1 (θ)</span><strong id="val-f1">—</strong></div>
+              <div class="rpill"><span class="rpill-label">SE</span><strong id="val-se">—</strong></div>
+              <div class="rpill"><span class="rpill-label">F1novo</span><strong id="val-f1novo">—</strong></div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-home-2" class="btn btn-primary" type="button">Voltar ao início</button>
+              <button id="btn-view-history" class="btn btn-ghost" type="button">Ver histórico</button>
             </div>
           </div>
         </div>
-        <div class="result-right">
-          <p id="result-text" class="result-text">Seu resultado aparecerá aqui.</p>
-          <div class="result-pills">
-            <div class="rpill"><span class="rpill-label">F1 (θ)</span><strong id="val-f1">—</strong></div>
-            <div class="rpill"><span class="rpill-label">SE</span><strong id="val-se">—</strong></div>
-            <div class="rpill"><span class="rpill-label">F1novo</span><strong id="val-f1novo">—</strong></div>
+      </div>
+
+      <!-- Devolutiva educativa (escaneável, sem blocos densos de texto) -->
+      <div id="result-feedback" class="result-feedback" aria-label="Orientações e sugestões práticas">
+        <article class="rf-focus-card" aria-label="Primeiro passo recomendado">
+          <div class="rf-focus-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12m0 0C12 6 6 3 6 3s0 6 6 9zm0 0c0-6 6-9 6-9s-6 3-6 9z"/></svg>
           </div>
-          <div class="result-actions">
-            <button id="btn-home-2" class="btn btn-primary" type="button">Voltar ao início</button>
-            <button id="btn-view-history" class="btn btn-ghost" type="button">Ver histórico</button>
+          <div class="rf-focus-copy">
+            <span class="rf-card-kicker">Um primeiro passo</span>
+            <h3 id="rf-focus-title" class="rf-focus-title">Pequenas mudanças no seu ritmo</h3>
+            <p id="rf-focus-text" class="rf-focus-text">Uma sugestão prática aparecerá aqui.</p>
+          </div>
+        </article>
+
+        <button id="rf-toggle" class="rf-toggle" type="button" aria-expanded="false" aria-controls="rf-details">
+          <span id="rf-toggle-label">Ver mais orientações e dicas práticas</span>
+          <svg class="rf-toggle-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div id="rf-details" class="rf-details" hidden>
+          <div class="rf-section">
+            <div class="rf-head">
+              <span class="section-label">Orientações nutricionais</span>
+              <h3 id="rf-guidance-title" class="rf-title">Por onde começar no seu ritmo</h3>
+              <p id="rf-guidance-sub" class="rf-sub">Pequenos ajustes no dia a dia fazem diferença sem precisar de mudanças radicais.</p>
+            </div>
+            <div id="rf-steps" class="rf-steps-grid"></div>
+          </div>
+
+          <div class="rf-practice-grid">
+            <div class="rf-card rf-swaps-card">
+              <div class="rf-card-head">
+                <span class="rf-card-kicker">No dia a dia</span>
+                <h3 id="rf-swaps-title" class="rf-card-title">Trocas práticas</h3>
+              </div>
+              <ul id="rf-swaps-list" class="rf-swaps-list"></ul>
+            </div>
+
+            <div class="rf-card rf-qa-card">
+              <div class="rf-card-head">
+                <span class="rf-card-kicker">Situações comuns</span>
+                <h3 class="rf-card-title">Dicas rápidas para sua rotina</h3>
+              </div>
+              <div id="rf-qa-list" class="rf-qa-list"></div>
+            </div>
+          </div>
+
+          <div class="rf-guide-banner">
+            <div class="rf-guide-info">
+              <div class="rf-guide-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+              <div>
+                <strong>Quer mais informações sobre como se alimentar melhor? Acesse o Guia alimentar para a População Brasileira.</strong>
+              </div>
+            </div>
+            <a class="btn btn-outline btn-sm rf-guide-link" href="https://bvsms.saude.gov.br/bvs/publicacoes/guia_alimentar_populacao_brasileira_2ed.pdf" target="_blank" rel="noopener noreferrer">
+              Acessar Guia Alimentar
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
           </div>
         </div>
       </div>
